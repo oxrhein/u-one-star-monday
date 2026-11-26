@@ -65,17 +65,27 @@ def check_line(line: str) -> None:
     assert 1 <= len(line) <= 180, "entry must be 1-180 characters"
 
 
+def verify_written(target: Path, line: str) -> None:
+    """Read back what landed on disk and confirm it is exactly the line.
+
+    One read, every check against it: exact text, no trailing newline,
+    word cap, and byte-exact size, so the gate sees exactly one line
+    and the judge reads exactly that — no trailing newline, no BOM,
+    no padding.
+    """
+    written = target.read_text(encoding="utf-8")
+    assert written == line, "entry.txt on disk differs from the entry line"
+    assert not written.endswith("\n"), "entry.txt must not end with a newline"
+    assert len(written.split()) <= 25, "entry must be at most 25 words"
+    assert target.stat().st_size == len(line.encode("utf-8")), \
+        "entry.txt byte size differs from the entry line"
+
+
 def main() -> None:
     check_line(ENTRY_LINE)
     target = pick_output_folder() / "entry.txt"
     target.write_text(ENTRY_LINE, encoding="utf-8", newline="")
-    # Read back what landed on disk and confirm it is exactly the line.
-    assert target.read_text(encoding="utf-8") == ENTRY_LINE
-    assert len(target.read_text(encoding="utf-8").split()) <= 25
-    # Byte-exact: the file must hold the line and nothing else — no
-    # trailing newline, no BOM, no padding, so the gate sees exactly
-    # one line and the judge reads exactly that.
-    assert target.stat().st_size == len(ENTRY_LINE.encode("utf-8"))
+    verify_written(target, ENTRY_LINE)
 
 
 if __name__ == "__main__":
